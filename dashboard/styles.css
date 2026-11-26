@@ -17,7 +17,21 @@
   --amber: #e0a100; /* keep an eye on */
   --amber-text: #8a5a00;
   --cable: #1764c0; /* charging, links and focus */
+
   --font: 'Anek Latin', 'Segoe UI', system-ui, sans-serif;
+  /* The classic type scale from The Elements of Typographic Style. */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 21px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+
+  /* Two corners: things you pick up (tags, pins) and sheets laid on the board (map, panels, to-dos). */
+  --radius-token: 6px;
+  --radius-sheet: 12px;
+
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --map-height: 560px;
   color-scheme: light;
@@ -34,11 +48,10 @@
 body {
   margin: 0;
   color: var(--ink);
-  font: 400 16px/1.5 var(--font);
+  font: 400 var(--text-md) / 1.5 var(--font);
   -webkit-text-size-adjust: 100%;
-  /* An enamel planning board under an overhead light. */
+  /* An enamel planning board, ruled in a faint grid. */
   background:
-    radial-gradient(1400px 520px at 50% -160px, rgba(255, 255, 255, 0.95), transparent 70%),
     linear-gradient(rgba(27, 36, 48, 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
     linear-gradient(90deg, rgba(27, 36, 48, 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
     var(--enamel);
@@ -71,7 +84,7 @@ h3 {
   top: -60px;
   z-index: 2000;
   padding: 8px 14px;
-  border-radius: 6px;
+  border-radius: var(--radius-token);
   background: var(--ink);
   color: #fff;
   font-weight: 600;
@@ -88,7 +101,7 @@ h3 {
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -103,7 +116,6 @@ h3 {
   background: none;
   color: var(--cable);
   font: inherit;
-  font-size: 15px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -118,7 +130,7 @@ h3 {
   border-radius: 999px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-weight: 700;
   font-stretch: 100%;
   line-height: 24px;
@@ -134,7 +146,6 @@ h3 {
   display: none;
   margin: 0;
   color: var(--muted);
-  font-size: 15px;
 }
 
 /* An empty list says so. */
@@ -193,7 +204,7 @@ h3 {
 }
 
 h1 {
-  font-size: 30px;
+  font-size: var(--text-3xl);
   font-weight: 800;
   font-stretch: 125%;
   letter-spacing: -0.01em;
@@ -203,7 +214,6 @@ h1 {
 .tagline {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 16px;
 }
 
 .feed {
@@ -217,7 +227,6 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
   font-weight: 700;
 }
 
@@ -247,7 +256,7 @@ h1 {
 
 .feed-stats {
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -262,12 +271,10 @@ main {
 }
 
 .preview-note {
+  max-width: 70ch;
   margin: 0;
-  padding: 10px 16px;
-  border-left: 4px solid var(--cable);
-  border-radius: 0 8px 8px 0;
-  background: rgba(23, 100, 192, 0.08);
-  font-size: 15px;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 /* The fleet board: four lanes, like columns ruled on a depot whiteboard. */
@@ -275,13 +282,12 @@ main {
 .board {
   display: grid;
   grid-template-columns: 1.3fr 1.05fr 2.5fr 1fr;
-  border-top: 3px solid var(--ink);
   border-bottom: 1px solid var(--rule);
 }
 
 .lane {
   min-width: 0;
-  padding: 14px 16px 20px;
+  padding: 4px 16px 22px;
 }
 
 .lane + .lane {
@@ -292,14 +298,19 @@ main {
   padding-left: 0;
 }
 
-.lane h2 {
+.lane h2,
+.map-head h2,
+.todo h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
-  font-size: 19px;
+  font-size: var(--text-xl);
   font-weight: 700;
   font-stretch: 87.5%;
+}
+
+.lane h2 {
+  margin-bottom: 14px;
 }
 
 .lane[data-lane='critical'] h2 {
@@ -338,7 +349,7 @@ main {
   padding: 0;
   overflow: hidden;
   border: 1px solid rgba(27, 36, 48, 0.4);
-  border-radius: 7px;
+  border-radius: var(--radius-token);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -351,12 +362,6 @@ main {
 
 .tag:hover .tag-body {
   background: #eef2f1;
-}
-
-/* Vehicles that are fine need less: their tags drop the range line. Select one for the full picture. */
-.lane[data-lane='ok'] .tag-meta,
-.lane[data-lane='charging'] .tag-meta {
-  display: none;
 }
 
 .tag[data-status='critical'] {
@@ -390,6 +395,12 @@ main {
   animation: moved 1.4s var(--ease);
 }
 
+/* Vehicles that are fine need less: their tags drop the range line. Select one for the full picture. */
+.lane[data-lane='ok'] .tag-meta,
+.lane[data-lane='charging'] .tag-meta {
+  display: none;
+}
+
 /* An Indian commercial EV number plate: green, yellow lettering, a thin inner border and the "IND" mark. */
 .plate {
   display: flex;
@@ -402,7 +413,7 @@ main {
     inset 0 0 0 2px var(--plate),
     inset 0 0 0 3px rgba(255, 210, 31, 0.6);
   color: var(--plate-text);
-  font-size: 21px;
+  font-size: var(--text-xl);
   font-weight: 800;
   font-stretch: 75%;
   letter-spacing: 0.07em;
@@ -433,13 +444,12 @@ main {
 }
 
 .tag-id {
-  font-size: 16px;
   font-weight: 700;
   font-stretch: 87.5%;
 }
 
 .tag-charge {
-  font-size: 24px;
+  font-size: var(--text-2xl);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -448,7 +458,7 @@ main {
 .tag-meta,
 .tag-reason {
   grid-column: 1 / -1;
-  font-size: 15px;
+  font-size: var(--text-sm);
   line-height: 1.3;
 }
 
@@ -526,20 +536,9 @@ main {
 .map-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 18px;
-  margin-bottom: 10px;
-}
-
-.map-head h2,
-.todo h2 {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 21px;
-  font-weight: 700;
-  font-stretch: 87.5%;
+  min-height: 34px;
+  margin-bottom: 10px;
 }
 
 .legend {
@@ -550,7 +549,7 @@ main {
   padding: 0;
   list-style: none;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .legend li {
@@ -565,10 +564,10 @@ main {
   min-width: 20px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-token);
   background: var(--ink);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1;
 }
 
@@ -590,7 +589,6 @@ main {
   border: 1.5px solid var(--cable);
   background: var(--paper);
   color: var(--cable);
-  font-size: 12px;
   font-weight: 700;
 }
 
@@ -604,7 +602,7 @@ main {
   isolation: isolate;
   overflow: hidden;
   border: 1px solid rgba(27, 36, 48, 0.35);
-  border-radius: 12px;
+  border-radius: var(--radius-sheet);
 }
 
 .map {
@@ -622,7 +620,7 @@ main {
 }
 
 .leaflet-control-attribution.leaflet-control {
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 /* Map pins. Leaflet places a zero-size anchor at the point; the visible body is centred on it. */
@@ -636,10 +634,10 @@ main {
   gap: 5px;
   width: max-content;
   padding: 2px 8px 1px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-token);
   background: var(--ink);
   color: #fff;
-  font: 700 15px/19px var(--font);
+  font: 700 var(--text-sm) / 19px var(--font);
   font-stretch: 75%;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -650,7 +648,7 @@ main {
 }
 
 .pin-glyph {
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .pin-charge {
@@ -671,12 +669,13 @@ main {
   background: var(--cable);
 }
 
+/* The only motion that runs on its own: a ring around vehicles that need action now. */
 .pin[data-status='critical'] .pin-body::after {
   content: '';
   position: absolute;
   inset: -7px;
   border: 2.5px solid var(--hv);
-  border-radius: 10px;
+  border-radius: calc(var(--radius-token) + 7px);
   animation: ring 1.6s ease-out infinite;
 }
 
@@ -693,10 +692,8 @@ main {
 .pin.charger .pin-body {
   padding: 1px 6px;
   border: 1.5px solid var(--cable);
-  border-radius: 4px;
   background: var(--paper);
   color: var(--cable);
-  font-size: 14px;
   box-shadow: none;
 }
 
@@ -717,7 +714,7 @@ main {
   overflow: auto;
   padding: 14px 16px 16px;
   border: 1px solid rgba(27, 36, 48, 0.3);
-  border-radius: 10px;
+  border-radius: var(--radius-sheet);
   background: rgba(251, 252, 252, 0.97);
   box-shadow: 0 22px 40px -22px rgba(27, 36, 48, 0.65);
 }
@@ -734,7 +731,7 @@ main {
 }
 
 .detail-head h3 {
-  font-size: 28px;
+  font-size: var(--text-2xl);
   font-weight: 800;
   font-stretch: 112.5%;
 }
@@ -742,7 +739,7 @@ main {
 .detail .plate {
   display: inline-flex;
   margin-top: 8px;
-  border-radius: 5px;
+  border-radius: var(--radius-token);
 }
 
 .detail-status {
@@ -751,7 +748,7 @@ main {
   gap: 2px 12px;
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .metrics {
@@ -763,14 +760,14 @@ main {
 
 .metrics dt {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .metrics dd {
   margin: 0;
-  font-size: 28px;
+  font-size: var(--text-2xl);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -780,7 +777,7 @@ main {
 
 .spark figcaption {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .spark svg {
@@ -802,7 +799,7 @@ main {
 
 .detail-alerts {
   margin: 12px 0 0;
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .status {
@@ -828,6 +825,7 @@ main {
 /* What to do now: a checklist, the most urgent first. */
 
 .todo h2 {
+  min-height: 34px;
   margin-bottom: 10px;
 }
 
@@ -850,7 +848,7 @@ main {
   padding: 12px 14px 14px;
   border: 1px solid var(--rule);
   border-left: 6px solid var(--tone);
-  border-radius: 8px;
+  border-radius: var(--radius-sheet);
   background: var(--paper);
 }
 
@@ -874,7 +872,7 @@ main {
   gap: 2px;
   padding-top: 3px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -895,7 +893,7 @@ main {
 
 .sev {
   color: var(--amber-text);
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -909,13 +907,14 @@ main {
 
 .todo-title {
   flex: 1;
-  font-size: 17px;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 
-.todo-time {
+.todo-time,
+.todo-state {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -924,7 +923,7 @@ main {
 }
 
 .todo-action {
-  font-size: 18px;
+  font-size: var(--text-lg);
   line-height: 1.35;
 }
 
@@ -933,23 +932,16 @@ main {
   text-decoration: line-through 2px;
 }
 
-.todo-detail,
-.todo-state {
+.todo-detail {
   color: var(--muted);
-  font-size: 15px;
 }
 
 .todo-why summary {
   width: fit-content;
   margin-top: 6px;
   color: var(--cable);
-  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-}
-
-.todo-why p {
-  font-size: 15px;
 }
 
 .todo-tools {
@@ -1016,6 +1008,7 @@ main {
   }
 
   .lane:nth-child(n + 3) {
+    padding-top: 18px;
     border-top: 1px solid var(--rule);
   }
 }
@@ -1048,7 +1041,7 @@ main {
   }
 
   h1 {
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   .feed {
@@ -1068,6 +1061,7 @@ main {
   }
 
   .lane + .lane {
+    padding-top: 18px;
     border-top: 1px solid var(--rule);
     border-left: 0;
   }
