@@ -122,7 +122,17 @@
             </div>
           </div>
         </article>
-        <p class="calm" id="todo-calm" hidden>Nothing needs you right now. Every vehicle looks healthy.</p>
+        <!-- Shown when no alert is waiting: what the pipeline is watching, so the column is never empty. -->
+        <div class="calm" id="todo-calm" hidden>
+          <p class="calm-title" id="calm-title"></p>
+          <p id="calm-text"></p>
+          <dl class="calm-facts" id="calm-facts">
+            <div><dt>Lowest range</dt><dd><button class="text-btn" id="calm-range" type="button"></button></dd></div>
+            <div><dt>Warmest pack</dt><dd><button class="text-btn" id="calm-temp" type="button"></button></dd></div>
+            <div><dt>No recent reading</dt><dd id="calm-stale"></dd></div>
+            <div><dt>Last alert</dt><dd id="calm-last"></dd></div>
+          </dl>
+        </div>
 
         <section class="todo-group" id="next-group" aria-labelledby="next-title" hidden>
           <h3 id="next-title">Up next</h3>
@@ -146,8 +156,9 @@
         <div class="map-wrap">
           <div id="map" class="map"></div>
 
-          <div class="legend-card">
-            <strong>Bengaluru</strong>
+          <!-- Open on wide maps; on smaller ones it starts closed so it doesn't cover the map. -->
+          <details class="legend-card" id="legend" open>
+            <summary><strong>Bengaluru</strong> <span class="legend-toggle">Map key</span></summary>
             <ul class="legend" aria-label="Map key">
               <li><span class="key" data-status="critical" aria-hidden="true">◆</span>Needs action now</li>
               <li><span class="key" data-status="warning" aria-hidden="true">▲</span>Keep an eye on</li>
@@ -157,7 +168,7 @@
               <li><span class="key-charger" aria-hidden="true">⚡ 2/4 60 kW</span>Charger: points free, power</li>
               <li><span class="key-route" aria-hidden="true"></span>Suggested charger</li>
             </ul>
-          </div>
+          </details>
 
           <section class="sheet" id="detail" aria-labelledby="detail-title" hidden>
             <div class="sheet-head">

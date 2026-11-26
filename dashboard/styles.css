@@ -447,6 +447,8 @@ h1 {
 
 .todo,
 .fleet {
+  /* relative, so the hidden screen-reader text inside is clipped by the column and can't stretch the page */
+  position: relative;
   min-width: 0;
   padding: 20px 18px 28px;
   background: var(--panel);
@@ -498,7 +500,8 @@ h1 {
 /* The ticket: the one alert that needs you now. */
 
 .ticket {
-  overflow: hidden;
+  /* clip, not hidden: hidden would make the ticket a scroll box and stop the buttons sticking. */
+  overflow: clip;
   border: 1px solid var(--crit-edge);
   border-radius: 10px;
   background: var(--card);
@@ -604,11 +607,17 @@ h1 {
   line-height: 1.45;
 }
 
+/* The buttons stay in view at the bottom of the column, even when a long ticket runs past it. */
 .ticket-actions {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 16px;
+  margin: 16px -18px -18px;
+  padding: 12px 18px 18px;
+  background: var(--card);
+  box-shadow: 0 -10px 14px -12px rgba(35, 32, 28, 0.35);
 }
 
 .calm {
@@ -616,6 +625,39 @@ h1 {
   border: 1px dashed var(--line-dash);
   border-radius: 10px;
   color: var(--ink-3);
+}
+
+.calm-title {
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 750;
+  font-stretch: 84%;
+}
+
+.calm-facts {
+  display: grid;
+  margin: 16px 0 0;
+}
+
+.calm-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.calm-facts dt {
+  color: var(--muted);
+}
+
+.calm-facts dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
 }
 
 .todo-group {
@@ -831,13 +873,9 @@ h1 {
   position: absolute;
   top: 14px;
   left: 14px;
-  right: 14px;
   z-index: 1000;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 18px;
-  padding: 10px 14px;
+  max-width: calc(100% - 28px);
+  padding: 8px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: rgba(251, 250, 247, 0.96);
@@ -845,10 +883,41 @@ h1 {
   font-size: 13px;
 }
 
+.legend-card summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
 .legend-card strong {
   font-size: 16px;
   font-weight: 750;
   font-stretch: 85%;
+}
+
+.legend-toggle {
+  color: var(--muted);
+}
+
+.legend-card summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The arrow is decoration; the details element already tells screen readers whether it is open. */
+.legend-toggle::after {
+  content: ' ▾';
+  content: ' ▾' / '';
+}
+
+.legend-card[open] .legend-toggle::after {
+  content: ' ▴';
+  content: ' ▴' / '';
+}
+
+.legend-card[open] summary {
+  margin-bottom: 6px;
 }
 
 .legend {
@@ -1475,6 +1544,50 @@ h1 {
   .todo,
   .fleet {
     overflow-y: auto;
+  }
+
+  .map-col {
+    min-height: 0;
+  }
+}
+
+/* Short laptop screens: a tighter ticket, so the whole of it fits more often. */
+
+@media (min-width: 1280px) and (max-height: 860px) {
+  .todo,
+  .fleet {
+    padding-top: 14px;
+  }
+
+  .col-head {
+    margin-bottom: 10px;
+  }
+
+  .col-head h2 {
+    font-size: 24px;
+  }
+
+  .ticket-body {
+    padding-top: 12px;
+  }
+
+  .ticket-title {
+    margin-top: 6px;
+    font-size: 28px;
+  }
+
+  .next-step,
+  .ai-why {
+    margin-top: 10px;
+    padding: 10px 12px;
+  }
+
+  .next-text {
+    font-size: 17px;
+  }
+
+  .ai-why p:last-child {
+    font-size: 14px;
   }
 }
 

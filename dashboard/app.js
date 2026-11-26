@@ -50,6 +50,8 @@ const arrivals = []; // when each event arrived, for readings a second
 const lags = []; // ms from reading to screen, live mode only
 
 const map = createMap($('map'), (id) => select(id));
+// The map key starts closed on smaller maps, so it doesn't cover them.
+if ($('map').offsetWidth < 760) $('legend').open = false;
 
 // ---- Incoming events --------------------------------------------------------------------------------
 
@@ -168,6 +170,7 @@ function render() {
     alertsChanged = false;
     renderTodo();
   }
+  if (!$('todo-calm').hidden) renderCalm(now);
   renderFleet(now);
   renderDetail(now, open);
   const view = [...vehicles.values()].map((v) => ({ ...v, stale: isStale(v, now), age: `${duration(now - v.ts)} ago` }));
@@ -237,6 +240,46 @@ function renderTodo() {
     ...resolved.map((a) => el('li', {}, el('time', { text: clock(a.resolvedAt, true) }), `${a.vehicleId}: ${a.title}`)),
   );
   for (const alert of alerts.values()) alert.fresh = false;
+}
+
+/**
+ * The all-clear panel: what the pipeline is watching while nothing needs the operator. Plain facts, sorted,
+ * never a judgement: only the pipeline decides what is trouble.
+ */
+function renderCalm(now) {
+  const all = [...vehicles.values()];
+  const watching = all.length > 0 && (feedState === 'live' || feedState === 'preview');
+  $('calm-title').textContent = watching ? 'All clear' : 'Waiting for the feed';
+  $('calm-text').textContent = watching
+    ? 'Nothing needs you right now. The pipeline checks every reading as it arrives and puts anything that needs you here.'
+    : 'No alerts can arrive until the live feed is connected.';
+  $('calm-facts').hidden = all.length === 0;
+  if (!all.length) return;
+
+  const reporting = all.filter((v) => !isStale(v, now));
+  const lowest = reporting.filter((v) => Number.isFinite(v.rangeKm)).sort((a, b) => a.rangeKm - b.rangeKm)[0];
+  const warmest = reporting.filter((v) => Number.isFinite(v.packTempC)).sort((a, b) => b.packTempC - a.packTempC)[0];
+  showVehicle($('calm-range'), lowest, (v) => num(v.rangeKm, ' km'));
+  showVehicle($('calm-temp'), warmest, (v) => num(v.packTempC, ' °C'));
+  const silent = all.filter((v) => isStale(v, now));
+  $('calm-stale').textContent = silent.length ? silent.map((v) => `${v.id} ${duration(now - v.ts)}`).join(', ') : 'None';
+
+  const last = [...alerts.values()].sort((a, b) => b.ts - a.ts)[0];
+  $('calm-last').textContent = !last
+    ? 'None yet'
+    : `${last.vehicleId} ${last.title ?? 'alert'}, ${last.resolvedAt ? `resolved ${clock(last.resolvedAt)}` : 'handled'}`;
+}
+
+/** Fills a button that opens a vehicle: "EV-06 19 km". Updated in place, so a focused button keeps focus. */
+function showVehicle(button, v, value) {
+  button.hidden = !v;
+  if (!v) return;
+  button.dataset.id = v.id;
+  button.textContent = `${v.id} ${value(v)}`;
+}
+
+for (const id of ['calm-range', 'calm-temp']) {
+  $(id).addEventListener('click', (event) => select(event.currentTarget.dataset.id, { focus: true }));
 }
 
 function renderTicket(alert) {

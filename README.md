@@ -124,7 +124,8 @@ the Condense stages, then the live feed, then this screen.
 - **What to do now**: the most urgent open alert as a ticket, with the problem, the next step and, when the
   pipeline sends one, an AI-written explanation of why it matters. "Mark handled" moves on to the next alert.
   Below it: the alerts up next, the ones already handled (they stay until the pipeline resolves them, with
-  an undo) and the ones resolved this shift.
+  an undo) and the ones resolved this shift. When nothing needs the operator, it says so and shows what the
+  pipeline is watching: the lowest range, the warmest pack, any vehicle not reporting, and the last alert.
 - **The map**: every vehicle, coloured by status; every charger with its free points and power; and a
   dashed line from a vehicle to the charger an alert sends it to. Selecting a vehicle slides up a sheet with
   its readings and its charge and pack-temperature trends over the last 10 minutes.
