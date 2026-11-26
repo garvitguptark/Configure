@@ -66,6 +66,7 @@ Unknown types and fields are ignored, so new ones can be added safely. A feed on
 {
   "type": "vehicle",
   "id": "EV-06",
+  "plate": "KA 05 AK 1206",
   "ts": 1795701234000,
   "lat": 12.925,
   "lon": 77.5938,
@@ -77,7 +78,8 @@ Unknown types and fields are ignored, so new ones can be added safely. A feed on
 }
 ```
 
-`status` is one of `ok`, `warning`, `critical` or `charging`.
+`status` is one of `ok`, `warning`, `critical` or `charging`, and decides the vehicle's lane on the board.
+`plate`, the registration number, is optional.
 
 **`alert`**: raised by the pipeline. Sending an alert again with the same `id` replaces it, for example to
 escalate it from `warning` to `critical`.
@@ -113,12 +115,23 @@ the map draws a dashed line from the vehicle to that charger.
 { "id": "CH-KOR", "name": "Koramangala 5th Block", "lat": 12.9345, "lon": 77.619, "kw": 30, "free": 1, "total": 2 }
 ```
 
+## The screen
+
+The fleet board comes first, laid out like a depot's dispatch whiteboard: one lane each for vehicles that
+need action now, ones to keep an eye on, ones running fine and ones charging. Each vehicle is a tag with its
+number plate (Indian commercial EVs carry green plates with yellow lettering) and a battery gauge. Below it
+are the map and "What to do now", a checklist of the pipeline's alerts with the most urgent first.
+
+Only trouble gets colour: amber to keep an eye on, and high-voltage orange, the colour of an EV's
+high-voltage cabling, for action now. The type is Anek Latin, one variable family set condensed for the
+plates, normal for text and wide for the name.
+
 ## Accessibility
 
-Status is always shown by shape and text as well as colour (● OK, ▲ watch, ◆ needs action, ⚡ charging). Every
-vehicle on the map is also in the fleet table, pins can be reached and opened with the keyboard, new and
-escalated alerts are announced to screen readers, and animation stops when the system asks for reduced
-motion.
+Status is always shown by shape and words as well as colour (◆ needs action now, ▲ keep an eye on,
+● running fine, ⚡ charging). Every vehicle on the map is also on the board, pins can be reached and opened
+with the keyboard, new and escalated alerts are announced to screen readers, and animation stops when the
+system asks for reduced motion.
 
 ## Declarations
 
@@ -127,8 +140,11 @@ motion.
   showing the screen; it is not the pipeline's data generator.
 - **Built during the build window:** everything else (to come).
 - **Third-party code and data:** [Leaflet](https://leafletjs.com) 1.9.4 (BSD 2-Clause), in
-  `dashboard/vendor/leaflet`. Map data and tiles © [OpenStreetMap](https://www.openstreetmap.org/copyright)
-  contributors, used under the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+  `dashboard/vendor/leaflet`. The [Anek Latin](https://fonts.google.com/specimen/Anek+Latin) typeface by Ek
+  Type (SIL Open Font License), loaded from Google Fonts. Map data and tiles ©
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, used under the
+  [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). The preview's number plates are
+  made up.
 - **AI tools:** Claude Code (Anthropic) helped write the dashboard code and this README. I reviewed the code
   and tested the dashboard in a browser, including an automated accessibility check.
 

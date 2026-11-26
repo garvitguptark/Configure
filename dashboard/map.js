@@ -9,9 +9,10 @@ const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 /** Where the map starts, Bengaluru, until the first readings arrive. */
 const START = { center: [12.9716, 77.5946], zoom: 12 };
 const GLYPH = { ok: '●', warning: '▲', critical: '◆', charging: '⚡' };
-const SPOKEN = { ok: 'OK', warning: 'watch', critical: 'needs action now', charging: 'charging' };
-const ROUTE_COLOUR = { critical: '#ff5d5d', warning: '#f6b93b' };
-const PIN_HTML = '<span class="pin-body"><span class="pin-glyph" aria-hidden="true"></span><span class="pin-text"></span></span>';
+const SPOKEN = { ok: 'running fine', warning: 'keep an eye on it', critical: 'needs action now', charging: 'charging' };
+const ROUTE_COLOUR = { critical: '#f25c05', warning: '#e0a100' };
+const PIN_HTML =
+  '<span class="pin-body"><span class="pin-glyph" aria-hidden="true"></span><span class="pin-text"></span><span class="pin-charge"></span></span>';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
@@ -64,6 +65,7 @@ export function createMap(element, onSelect) {
         pin.setAttribute('aria-label', label);
         pin.querySelector('.pin-glyph').textContent = '⚡';
         pin.querySelector('.pin-text').textContent = `${charger.free}/${charger.total}`;
+        pin.querySelector('.pin-charge').remove();
       }
     },
 
@@ -84,7 +86,8 @@ export function createMap(element, onSelect) {
         pin.dataset.status = vehicle.status;
         pin.classList.toggle('is-selected', vehicle.id === selectedId);
         pin.querySelector('.pin-glyph').textContent = GLYPH[vehicle.status] ?? GLYPH.ok;
-        pin.querySelector('.pin-text').textContent = charge ? `${vehicle.id} · ${charge}` : vehicle.id;
+        pin.querySelector('.pin-text').textContent = vehicle.id;
+        pin.querySelector('.pin-charge').textContent = charge;
         pin.setAttribute('aria-label', `${vehicle.id}, ${SPOKEN[vehicle.status] ?? vehicle.status}, ${charge} charge`);
       }
       routeLayer.clearLayers();
