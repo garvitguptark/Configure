@@ -21,17 +21,18 @@ const CHARGERS = [
 
 /**
  * Starting state. Plates follow the Karnataka format and are made up. `drain` is % of charge per second;
- * routes are loops of [lat, lon] points.
+ * routes are loops of [lat, lon] points. EV-05 goes quiet: its first reading is already 50 s old and it
+ * sends nothing until 75 s into each loop, so the screen can show a vehicle that stops reporting.
  */
 const FLEET = [
-  { id: 'EV-01', plate: 'KA 03 AE 2140', soc: 72, temp: 31, speed: 26, drain: 0.01, route: [[12.9756, 77.605], [12.9857, 77.6057], [12.9763, 77.5929]] },
-  { id: 'EV-02', plate: 'KA 01 AJ 7712', soc: 54, temp: 33, speed: 24, drain: 0.01, route: [[12.9352, 77.6245], [12.9116, 77.6474], [12.9166, 77.6101]] },
-  { id: 'EV-03', plate: 'KA 53 AB 0931', soc: 63, temp: 35, speed: 30, drain: 0.01, route: [[12.9698, 77.75], [12.9569, 77.7011], [12.9915, 77.716]] },
-  { id: 'EV-04', plate: 'KA 51 AC 4488', soc: 81, temp: 30, speed: 34, drain: 0.01, route: [[12.8452, 77.6602], [12.89, 77.639], [12.901, 77.623]] },
-  { id: 'EV-05', plate: 'KA 04 AF 3302', soc: 46, temp: 32, speed: 22, drain: 0.01, route: [[13.0358, 77.597], [13.0285, 77.5409], [13.0035, 77.571]] },
+  { id: 'EV-01', plate: 'KA 01 AH 3317', soc: 72, temp: 31, speed: 26, drain: 0.01, route: [[12.9756, 77.605], [12.9857, 77.6057], [12.9763, 77.5929]] },
+  { id: 'EV-02', plate: 'KA 51 AD 0982', soc: 54, temp: 33, speed: 24, drain: 0.01, route: [[12.9352, 77.6245], [12.9116, 77.6474], [12.9166, 77.6101]] },
+  { id: 'EV-03', plate: 'KA 03 AE 2140', soc: 63, temp: 35, speed: 30, drain: 0.01, route: [[12.9698, 77.75], [12.9569, 77.7011], [12.9915, 77.716]] },
+  { id: 'EV-04', plate: 'KA 51 AF 7735', soc: 81, temp: 30, speed: 34, drain: 0.01, route: [[12.8452, 77.6602], [12.89, 77.639], [12.901, 77.623]] },
+  { id: 'EV-05', plate: 'KA 50 AC 4410', soc: 46, temp: 32, speed: 22, drain: 0.01, quietUntil: 75, firstAgeS: 50, route: [[13.0358, 77.597], [13.0285, 77.5409], [13.0035, 77.571]] },
   { id: 'EV-06', plate: 'KA 05 AK 1206', soc: 13, temp: 34, speed: 22, drain: 0.01, route: [[12.925, 77.5938], [12.9063, 77.5857], [12.9255, 77.5468]] },
-  { id: 'EV-07', plate: 'KA 03 AG 5519', soc: 35, temp: 36, speed: 0, drain: -0.12, charging: true, route: [[12.9795, 77.6412]] },
-  { id: 'EV-08', plate: 'KA 50 AD 2873', soc: 67, temp: 30, speed: 28, drain: 0.01, route: [[12.9817, 77.6286], [12.997, 77.615], [13.025, 77.638]] },
+  { id: 'EV-07', plate: 'KA 03 AJ 5528', soc: 35, temp: 36, speed: 0, drain: -0.12, charging: true, route: [[12.9795, 77.6412]] },
+  { id: 'EV-08', plate: 'KA 53 AB 6604', soc: 67, temp: 30, speed: 28, drain: 0.01, route: [[12.9817, 77.6286], [12.997, 77.615], [13.025, 77.638]] },
 ];
 
 /** What happens when, in seconds into each loop. `heatTo` and `rate` move the pack temperature, in °C per second. */
@@ -158,7 +159,8 @@ export function startPreview(emit) {
   };
 
   reset();
-  emit({ type: 'snapshot', chargers: CHARGERS, vehicles: fleet.map(reading), alerts: [] });
+  const first = fleet.map((v, i) => ({ ...reading(v, i), ts: Date.now() - (v.firstAgeS ?? 0) * 1000 }));
+  emit({ type: 'snapshot', chargers: CHARGERS, vehicles: first, alerts: [] });
   setInterval(() => {
     second += 1;
     if (second >= LOOP_S) {
@@ -172,6 +174,7 @@ export function startPreview(emit) {
       v.km += (v.speed * SPEEDUP) / 3600;
       v.soc = Math.min(100, Math.max(1, v.soc - v.drain));
       v.temp += Math.max(-v.rate, Math.min(v.rate, v.heatTo - v.temp));
+      if (second < (v.quietUntil ?? 0)) return; // this vehicle isn't reporting right now
       emit(reading(v, i));
     });
   }, TICK_MS);

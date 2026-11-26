@@ -1,18 +1,21 @@
-// The live map: vehicles as pins shaped and coloured by status, chargers as squares showing free points,
-// and a dashed line from a vehicle to the charger an alert sends it to.
-// Leaflet is loaded as the global `L` by index.html, before this module runs.
+// The live map: vehicles as pins coloured and shaped by status, chargers as dark chips showing free points
+// and power, and a dashed line from a vehicle to the charger an alert sends it to. That charger also shows
+// its name. Leaflet is loaded as the global `L` by index.html, before this module runs.
 /* global L */
 
-// OpenStreetMap's standard tiles need no key; styles.css darkens them to suit the screen.
+// OpenStreetMap's standard tiles need no key; styles.css turns them dark.
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 /** Where the map starts, Bengaluru, until the first readings arrive. */
 const START = { center: [12.9716, 77.5946], zoom: 12 };
 const GLYPH = { ok: '●', warning: '▲', critical: '◆', charging: '⚡' };
 const SPOKEN = { ok: 'running fine', warning: 'keep an eye on it', critical: 'needs action now', charging: 'charging' };
-const ROUTE_COLOUR = { critical: '#f25c05', warning: '#e0a100' };
-const PIN_HTML =
-  '<span class="pin-body"><span class="pin-glyph" aria-hidden="true"></span><span class="pin-text"></span><span class="pin-charge"></span></span>';
+const VEHICLE_HTML =
+  '<span class="pin-body"><span class="pin-glyph" aria-hidden="true"></span><span class="pin-text"></span><span class="pin-charge"></span><span class="pin-age"></span></span>';
+const CHARGER_HTML =
+  '<span class="pin-body"><span class="pin-name"></span><span><span aria-hidden="true">⚡</span> <b class="pin-free"></b> <span class="pin-kw"></span></span></span>';
+/** Room kept clear at the top of the map for the key that floats over it. */
+const KEY_ROOM = 90;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
@@ -20,18 +23,21 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
  * @param {(id: string) => void} onSelect  called when a vehicle pin is clicked, or pressed with Enter or Space
  */
 export function createMap(element, onSelect) {
-  const map = L.map(element).setView(START.center, START.zoom);
+  const map = L.map(element, { zoomControl: false }).setView(START.center, START.zoom);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
   L.tileLayer(TILES, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map);
   const chargerLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   /** @type {Map<string, L.Marker>} */
   const pins = new Map();
+  /** @type {Map<string, { marker: L.Marker, name: string }>} */
+  const chargerPins = new Map();
   let fitted = false;
 
   /** @param {string} id */
   function addPin(id, lat, lon) {
     const marker = L.marker([lat, lon], {
-      icon: L.divIcon({ className: 'pin', html: PIN_HTML, iconSize: [0, 0] }),
+      icon: L.divIcon({ className: 'pin', html: VEHICLE_HTML, iconSize: [0, 0] }),
       keyboard: true,
       riseOnHover: true,
     }).addTo(map);
@@ -50,11 +56,12 @@ export function createMap(element, onSelect) {
     /** @param {{ id: string, name: string, lat: number, lon: number, kw: number, free: number, total: number }[]} chargers */
     setChargers(chargers) {
       chargerLayer.clearLayers();
+      chargerPins.clear();
       for (const charger of chargers) {
         if (!Number.isFinite(charger.lat) || !Number.isFinite(charger.lon)) continue;
         const label = `Charger ${charger.name}: ${charger.free} of ${charger.total} points free, ${charger.kw} kW`;
         const marker = L.marker([charger.lat, charger.lon], {
-          icon: L.divIcon({ className: 'pin charger', html: PIN_HTML, iconSize: [0, 0] }),
+          icon: L.divIcon({ className: 'pin charger', html: CHARGER_HTML, iconSize: [0, 0] }),
           keyboard: false,
           title: label,
           zIndexOffset: -1000, // vehicles stay on top, e.g. one parked at a charger
@@ -63,16 +70,16 @@ export function createMap(element, onSelect) {
         pin.classList.toggle('is-full', charger.free === 0);
         pin.setAttribute('role', 'img');
         pin.setAttribute('aria-label', label);
-        pin.querySelector('.pin-glyph').textContent = '⚡';
-        pin.querySelector('.pin-text').textContent = `${charger.free}/${charger.total}`;
-        pin.querySelector('.pin-charge').remove();
+        pin.querySelector('.pin-free').textContent = `${charger.free}/${charger.total}`;
+        pin.querySelector('.pin-kw').textContent = `${charger.kw} kW`;
+        chargerPins.set(charger.id, { marker, name: charger.name });
       }
     },
 
     /**
-     * Moves every pin to its latest reading and redraws the suggested routes.
-     * @param {{ id: string, lat: number, lon: number, status: string, socPct: number }[]} vehicles
-     * @param {{ severity: string, from: { lat: number, lon: number }, to: { lat: number, lon: number } }[]} routes
+     * Moves every pin to its latest reading, marks silent vehicles, and redraws the suggested routes.
+     * @param {{ id: string, lat: number, lon: number, status: string, socPct: number, stale: boolean, age: string }[]} vehicles
+     * @param {{ severity: string, chargerId: string, from: { lat: number, lon: number }, to: { lat: number, lon: number } }[]} routes
      * @param {string | null} selectedId
      */
     update(vehicles, routes, selectedId) {
@@ -84,21 +91,38 @@ export function createMap(element, onSelect) {
         const pin = marker.getElement();
         const charge = Number.isFinite(vehicle.socPct) ? `${Math.round(vehicle.socPct)}%` : '';
         pin.dataset.status = vehicle.status;
+        pin.toggleAttribute('data-stale', vehicle.stale);
         pin.classList.toggle('is-selected', vehicle.id === selectedId);
-        pin.querySelector('.pin-glyph').textContent = GLYPH[vehicle.status] ?? GLYPH.ok;
+        pin.querySelector('.pin-glyph').textContent = vehicle.stale ? '◌' : (GLYPH[vehicle.status] ?? GLYPH.ok);
         pin.querySelector('.pin-text').textContent = vehicle.id;
         pin.querySelector('.pin-charge').textContent = charge;
-        pin.setAttribute('aria-label', `${vehicle.id}, ${SPOKEN[vehicle.status] ?? vehicle.status}, ${charge} charge`);
+        pin.querySelector('.pin-age').textContent = vehicle.stale ? vehicle.age : '';
+        const state = vehicle.stale ? `no reading for ${vehicle.age}` : (SPOKEN[vehicle.status] ?? vehicle.status);
+        pin.setAttribute('aria-label', `${vehicle.id}, ${state}, ${charge} charge`);
       }
+
       routeLayer.clearLayers();
+      const suggested = new Set();
       for (const route of routes) {
+        suggested.add(route.chargerId);
         L.polyline(
           [
             [route.from.lat, route.from.lon],
             [route.to.lat, route.to.lon],
           ],
-          { color: ROUTE_COLOUR[route.severity] ?? ROUTE_COLOUR.warning, weight: 3, dashArray: '6 8', interactive: false },
+          {
+            className: route.severity === 'warning' ? 'route route-warning' : 'route',
+            weight: 3,
+            dashArray: '7 8',
+            interactive: false,
+          },
         ).addTo(routeLayer);
+      }
+      for (const [id, { marker, name }] of chargerPins) {
+        const pin = marker.getElement();
+        if (!pin) continue;
+        pin.classList.toggle('is-suggested', suggested.has(id));
+        pin.querySelector('.pin-name').textContent = suggested.has(id) ? name : '';
       }
     },
 
@@ -109,22 +133,22 @@ export function createMap(element, onSelect) {
     fitOnce(places) {
       const points = places.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon)).map((p) => [p.lat, p.lon]);
       if (fitted || points.length === 0) return;
-      map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
+      map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [40, KEY_ROOM], paddingBottomRight: [40, 40] });
       fitted = true;
     },
 
     /**
-     * Pans just enough to bring a vehicle into view, clear of the `coveredRight` pixels along the map's
-     * right edge, where the detail panel floats on wide screens.
+     * Pans just enough to bring a vehicle into view, clear of the key at the top and of `coveredBottom`
+     * pixels at the bottom, where the vehicle sheet slides up.
      * @param {string} id
-     * @param {number} coveredRight
+     * @param {number} coveredBottom
      */
-    show(id, coveredRight) {
+    show(id, coveredBottom) {
       const marker = pins.get(id);
       if (!marker) return;
       map.panInside(marker.getLatLng(), {
-        paddingTopLeft: [40, 40],
-        paddingBottomRight: [coveredRight + 40, 40],
+        paddingTopLeft: [40, KEY_ROOM],
+        paddingBottomRight: [40, coveredBottom + 40],
         animate: !reducedMotion.matches,
       });
     },

@@ -78,8 +78,9 @@ Unknown types and fields are ignored, so new ones can be added safely. A feed on
 }
 ```
 
-`status` is one of `ok`, `warning`, `critical` or `charging`, and decides the vehicle's lane on the board.
-`plate`, the registration number, is optional.
+`status` is one of `ok`, `warning`, `critical` or `charging`, and decides where the vehicle is listed and
+how it is coloured. `plate`, the registration number, is optional. A vehicle with no reading for over 60
+seconds is marked as not reporting.
 
 **`alert`**: raised by the pipeline. Sending an alert again with the same `id` replaces it, for example to
 escalate it from `warning` to `critical`.
@@ -117,21 +118,28 @@ the map draws a dashed line from the vehicle to that charger.
 
 ## The screen
 
-The fleet board comes first, laid out like a depot's dispatch whiteboard: one lane each for vehicles that
-need action now, ones to keep an eye on, ones running fine and ones charging. Each vehicle is a tag with its
-number plate (Indian commercial EVs carry green plates with yellow lettering) and a battery gauge. Below it
-are the map and "What to do now", a checklist of the pipeline's alerts with the most urgent first.
+A triage desk for the operator, in three columns under a strip that shows the data path: vehicles, then
+the Condense stages, then the live feed, then this screen.
 
-Only trouble gets colour: amber to keep an eye on, and high-voltage orange, the colour of an EV's
-high-voltage cabling, for action now. The type is Anek Latin, one variable family set condensed for the
-plates, normal for text and wide for the name.
+- **What to do now**: the most urgent open alert as a ticket, with the problem, the next step and, when the
+  pipeline sends one, an AI-written explanation of why it matters. "Mark handled" moves on to the next alert.
+  Below it: the alerts up next, the ones already handled (they stay until the pipeline resolves them, with
+  an undo) and the ones resolved this shift.
+- **The map**: every vehicle, coloured by status; every charger with its free points and power; and a
+  dashed line from a vehicle to the charger an alert sends it to. Selecting a vehicle slides up a sheet with
+  its readings and its charge and pack-temperature trends over the last 10 minutes.
+- **The fleet**: every vehicle as a tile, grouped by status, most urgent first, then the chargers.
+
+Colour comes only from the status the pipeline sends; charge bars and numbers stay neutral, so the screen
+never makes its own call. The layout follows a direction made in Claude Design.
 
 ## Accessibility
 
 Status is always shown by shape and words as well as colour (◆ needs action now, ▲ keep an eye on,
-● running fine, ⚡ charging). Every vehicle on the map is also on the board, pins can be reached and opened
-with the keyboard, new and escalated alerts are announced to screen readers, and animation stops when the
-system asks for reduced motion.
+⚡ charging, ● running fine, ◌ no recent reading). Every vehicle on the map is also in the fleet list, pins
+can be reached and opened with the keyboard, focus follows the triage ("Mark handled" moves it to the next
+alert), new and escalated alerts are announced to screen readers, and animation stops when the system asks
+for reduced motion.
 
 ## Declarations
 
@@ -140,13 +148,14 @@ system asks for reduced motion.
   showing the screen; it is not the pipeline's data generator.
 - **Built during the build window:** everything else (to come).
 - **Third-party code and data:** [Leaflet](https://leafletjs.com) 1.9.4 (BSD 2-Clause), in
-  `dashboard/vendor/leaflet`. The [Anek Latin](https://fonts.google.com/specimen/Anek+Latin) typeface by Ek
-  Type (SIL Open Font License), loaded from Google Fonts. Map data and tiles ©
+  `dashboard/vendor/leaflet`. The [Archivo](https://fonts.google.com/specimen/Archivo) typeface by Omnibus-Type
+  (SIL Open Font License), loaded from Google Fonts. Map data and tiles ©
   [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, used under the
   [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). The preview's number plates are
   made up.
-- **AI tools:** Claude Code (Anthropic) helped write the dashboard code and this README. I reviewed the code
-  and tested the dashboard in a browser, including an automated accessibility check.
+- **AI tools:** Claude Design (Anthropic) produced the layout directions the dashboard follows. Claude Code
+  (Anthropic) helped write the dashboard code and this README. I reviewed the code and tested the dashboard
+  in a browser, including an automated accessibility check.
 
 ## License
 

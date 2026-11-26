@@ -11,11 +11,11 @@
     <meta name="color-scheme" content="light" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='5' width='19' height='14' rx='3' fill='%230b5e33'/%3E%3Crect x='20.5' y='9' width='2.5' height='6' rx='1' fill='%230b5e33'/%3E%3Crect x='4' y='8' width='9' height='8' rx='1' fill='%23ffd21f'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='6' width='18' height='12' rx='3' fill='none' stroke='%2323201c' stroke-width='2'/%3E%3Crect x='20.5' y='9.5' width='2.5' height='5' rx='1' fill='%2323201c'/%3E%3Crect x='4.5' y='9' width='8' height='6' rx='1' fill='%237a4fc2'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" />
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
     <link rel="stylesheet" href="styles.css" />
     <script src="vendor/leaflet/leaflet.js" defer></script>
@@ -27,108 +27,211 @@
     <header class="top">
       <div class="brand">
         <!-- The battery shows the fleet's average charge. -->
-        <svg class="brand-mark" viewBox="0 0 52 26" aria-hidden="true">
-          <rect class="shell" x="1" y="1" width="45" height="24" rx="5" />
-          <rect class="cap" x="47.5" y="8.5" width="3.5" height="9" rx="1.5" />
-          <rect class="level" id="brand-level" x="5" y="5" width="37" height="16" rx="2" />
+        <svg class="brand-mark" viewBox="0 0 34 18" aria-hidden="true">
+          <rect class="shell" x="1" y="1" width="29" height="16" rx="3.5" />
+          <rect class="cap" x="31" y="5.5" width="2.5" height="7" rx="1" />
+          <rect class="level" id="brand-level" x="4" y="4" width="23" height="10" rx="1.5" />
         </svg>
-        <div>
-          <h1>Battery Guardian</h1>
-          <p class="tagline">Bengaluru delivery fleet</p>
-        </div>
+        <h1>Battery Guardian</h1>
       </div>
-      <p class="feed" id="feed" data-state="connecting">
-        <span class="feed-line">
+
+      <dl class="stats">
+        <div>
+          <dt>vehicles reporting</dt>
+          <dd id="stat-reporting">0</dd>
+        </div>
+        <div>
+          <dt>average charge</dt>
+          <dd id="stat-charge">–</dd>
+        </div>
+        <div>
+          <dt>readings per second</dt>
+          <dd id="stat-rate">0</dd>
+        </div>
+        <div id="stat-lag-box" hidden>
+          <dt>vehicle to screen</dt>
+          <dd id="stat-lag"></dd>
+        </div>
+      </dl>
+
+      <div class="top-end">
+        <p class="feed" id="feed" data-state="connecting">
           <span class="feed-dot" aria-hidden="true"></span>
           <span id="feed-label">Connecting…</span>
-        </span>
-        <span class="feed-stats" id="feed-stats"></span>
-      </p>
+        </p>
+        <p class="clock" id="clock"></p>
+      </div>
     </header>
 
-    <main id="main">
-      <p class="preview-note" id="preview-note" hidden>
-        This is a made-up fleet running on a script. To watch the real pipeline, add <code>?feed=</code> and the
-        live feed's address to the page link.
+    <section class="path" id="path" aria-labelledby="path-title">
+      <h2 class="path-title" id="path-title">Data path</h2>
+      <ol class="path-steps" role="list">
+        <li id="path-source">Vehicles</li>
+        <li>
+          <span class="path-box">
+            <span class="path-brand">Condense</span>
+            <ol class="path-stages" role="list">
+              <li>clean and enrich</li>
+              <li>battery anomaly check</li>
+              <li>range and charger check</li>
+            </ol>
+          </span>
+        </li>
+        <li>live feed</li>
+        <li>this screen</li>
+      </ol>
+      <p class="path-note" id="preview-note" hidden>
+        Preview: this screen runs on a made-up script, not on this path. Add <code>?feed=</code> and the live feed's
+        address to the page link to watch the real pipeline.
       </p>
-      <noscript><p class="preview-note">Battery Guardian needs JavaScript to show live data.</p></noscript>
+    </section>
 
-      <section class="board" aria-label="Fleet board">
-        <section class="lane" data-lane="critical" aria-labelledby="lane-critical-title">
-          <h2 id="lane-critical-title">Needs action now <span class="count" id="count-critical">0</span></h2>
-          <ul class="tags" id="lane-critical" role="list"></ul>
-          <p class="empty">No vehicle needs you right now.</p>
+    <main class="desk" id="main">
+      <!-- What to do now: one alert at a time, the most urgent first. -->
+      <section class="todo" id="todo" aria-labelledby="todo-title" tabindex="-1">
+        <div class="col-head">
+          <h2 id="todo-title">What to do now</h2>
+          <span class="pill pill-open" id="open-count" hidden></span>
+          <span class="pill" id="handled-count" hidden></span>
+        </div>
+
+        <article class="ticket" id="ticket" aria-labelledby="ticket-title" hidden>
+          <div class="ticket-bar">
+            <span class="ticket-sev" id="ticket-sev"></span>
+            <span class="ticket-change" id="ticket-change"></span>
+            <time class="ticket-time" id="ticket-time"></time>
+          </div>
+          <div class="ticket-body">
+            <p class="ticket-vehicle">
+              <strong id="ticket-vehicle"></strong>
+              <span class="plate" id="ticket-plate"></span>
+            </p>
+            <h3 class="ticket-title" id="ticket-title" tabindex="-1"></h3>
+            <p class="ticket-detail" id="ticket-detail"></p>
+            <div class="next-step" id="ticket-next">
+              <p class="box-label">Next step</p>
+              <p class="next-text" id="ticket-action"></p>
+            </div>
+            <div class="ai-why" id="ticket-why">
+              <p class="box-label">Why it matters, written by an AI model</p>
+              <p id="ticket-summary"></p>
+            </div>
+            <div class="ticket-actions">
+              <button class="btn btn-dark" id="ticket-handle" type="button">Mark handled</button>
+              <button class="btn btn-accent" id="ticket-show" type="button">Show on map</button>
+            </div>
+          </div>
+        </article>
+        <p class="calm" id="todo-calm" hidden>Nothing needs you right now. Every vehicle looks healthy.</p>
+
+        <section class="todo-group" id="next-group" aria-labelledby="next-title" hidden>
+          <h3 id="next-title">Up next</h3>
+          <ol class="cards" id="next-list" role="list"></ol>
         </section>
-        <section class="lane" data-lane="warning" aria-labelledby="lane-warning-title">
-          <h2 id="lane-warning-title">Keep an eye on <span class="count" id="count-warning">0</span></h2>
-          <ul class="tags" id="lane-warning" role="list"></ul>
-          <p class="empty">Nothing to watch.</p>
+
+        <section class="todo-group" id="handled-group" aria-labelledby="handled-title" hidden>
+          <h3 id="handled-title">Handled <span class="hint">Stays here until the pipeline resolves it</span></h3>
+          <ol class="cards" id="handled-list" role="list"></ol>
         </section>
-        <section class="lane" data-lane="ok" aria-labelledby="lane-ok-title">
-          <h2 id="lane-ok-title">Running fine <span class="count" id="count-ok">0</span></h2>
-          <ul class="tags" id="lane-ok" role="list"></ul>
-          <p class="empty">No vehicles on the road.</p>
-        </section>
-        <section class="lane" data-lane="charging" aria-labelledby="lane-charging-title">
-          <h2 id="lane-charging-title">Charging <span class="count" id="count-charging">0</span></h2>
-          <ul class="tags" id="lane-charging" role="list"></ul>
-          <p class="empty">None charging.</p>
-        </section>
+
+        <details class="resolved" id="resolved-group" hidden>
+          <summary>Resolved this shift <span class="resolved-count" id="resolved-count"></span></summary>
+          <ol class="resolved-list" id="resolved-list" role="list"></ol>
+        </details>
       </section>
 
-      <div class="deck">
-        <section class="map-panel" aria-labelledby="map-title">
-          <div class="map-head">
-            <h2 id="map-title" class="sr-only">Map</h2>
+      <section class="map-col" aria-labelledby="map-title">
+        <h2 class="sr-only" id="map-title">Map</h2>
+        <p class="sr-only">Every vehicle on the map is also in the fleet list.</p>
+        <div class="map-wrap">
+          <div id="map" class="map"></div>
+
+          <div class="legend-card">
+            <strong>Bengaluru</strong>
             <ul class="legend" aria-label="Map key">
-              <li><span class="key" data-status="critical" aria-hidden="true">◆</span>Needs action</li>
+              <li><span class="key" data-status="critical" aria-hidden="true">◆</span>Needs action now</li>
               <li><span class="key" data-status="warning" aria-hidden="true">▲</span>Keep an eye on</li>
-              <li><span class="key" data-status="ok" aria-hidden="true">●</span>Running fine</li>
               <li><span class="key" data-status="charging" aria-hidden="true">⚡</span>Charging</li>
-              <li><span class="key key-charger" aria-hidden="true">⚡ 2/4</span>Charger, points free</li>
-              <li><span class="key-route" aria-hidden="true"></span>Where to send it</li>
+              <li><span class="key" data-status="ok" aria-hidden="true">●</span>Running fine</li>
+              <li><span class="key key-stale" aria-hidden="true">◌</span>No reading for over 60 s</li>
+              <li><span class="key-charger" aria-hidden="true">⚡ 2/4 60 kW</span>Charger: points free, power</li>
+              <li><span class="key-route" aria-hidden="true"></span>Suggested charger</li>
             </ul>
           </div>
-          <p class="sr-only">Every vehicle on the map is also on the fleet board above.</p>
-          <div class="map-wrap">
-            <div id="map" class="map"></div>
 
-            <section class="detail" id="detail" aria-labelledby="detail-title" hidden>
-              <div class="detail-head">
-                <h3 id="detail-title" tabindex="-1"></h3>
-                <button class="btn" id="detail-close" type="button">Close</button>
-              </div>
-              <p class="plate" id="detail-plate" hidden></p>
-              <p class="detail-status" id="detail-status"></p>
+          <section class="sheet" id="detail" aria-labelledby="detail-title" hidden>
+            <div class="sheet-head">
+              <h3 id="detail-title" tabindex="-1"></h3>
+              <span class="plate" id="detail-plate"></span>
+              <span id="detail-status"></span>
+              <span class="hint" id="detail-seen"></span>
+              <p class="sheet-alerts" id="detail-alerts"></p>
+              <button class="btn" id="detail-close" type="button">Close</button>
+            </div>
+            <div class="sheet-body">
               <dl class="metrics">
                 <div><dt>Charge</dt><dd id="detail-charge"></dd></div>
                 <div><dt>Range</dt><dd id="detail-range"></dd></div>
-                <div><dt>Pack temperature</dt><dd id="detail-temp"></dd></div>
+                <div><dt>Pack temp</dt><dd id="detail-temp"></dd></div>
                 <div><dt>Speed</dt><dd id="detail-speed"></dd></div>
               </dl>
-              <figure class="spark">
-                <figcaption id="spark-charge-caption"></figcaption>
-                <svg id="spark-charge" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+              <figure class="chart" id="chart-temp">
+                <figcaption><strong>Pack temperature</strong><span class="chart-note"></span></figcaption>
+                <div class="chart-y" aria-hidden="true"><span></span><span></span><span></span></div>
+                <svg class="chart-plot" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+                  <line x1="0" y1="1" x2="300" y2="1" /><line x1="0" y1="50" x2="300" y2="50" /><line x1="0" y1="99" x2="300" y2="99" />
                   <polyline points="" />
                 </svg>
+                <div class="chart-x" aria-hidden="true"><span></span><span></span><span>now</span></div>
               </figure>
-              <figure class="spark">
-                <figcaption id="spark-temp-caption"></figcaption>
-                <svg id="spark-temp" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+              <figure class="chart" id="chart-charge">
+                <figcaption><strong>Charge</strong><span class="chart-note"></span></figcaption>
+                <div class="chart-y" aria-hidden="true"><span></span><span></span><span></span></div>
+                <svg class="chart-plot" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+                  <line x1="0" y1="1" x2="300" y2="1" /><line x1="0" y1="50" x2="300" y2="50" /><line x1="0" y1="99" x2="300" y2="99" />
                   <polyline points="" />
                 </svg>
+                <div class="chart-x" aria-hidden="true"><span></span><span></span><span>now</span></div>
               </figure>
-              <p class="detail-alerts" id="detail-alerts"></p>
-            </section>
-          </div>
-        </section>
+            </div>
+          </section>
+        </div>
+      </section>
 
-        <section class="todo" id="todo" aria-labelledby="todo-title" tabindex="-1">
-          <h2 id="todo-title">What to do now <span class="count" id="todo-count"></span></h2>
-          <ol class="todo-list" id="alert-list" role="list"></ol>
-          <p class="empty">Nothing to do. Every vehicle looks healthy.</p>
+      <section class="fleet" aria-labelledby="fleet-title">
+        <div class="col-head">
+          <h2 id="fleet-title">Fleet</h2>
+          <span class="hint" id="fleet-hint"></span>
+        </div>
+        <div class="groups">
+          <section class="group" data-status="critical" aria-labelledby="group-critical-title" hidden>
+            <h3 id="group-critical-title"><span aria-hidden="true">◆</span> Needs action now <span class="n" id="n-critical"></span></h3>
+            <ul class="tiles" id="tiles-critical" role="list"></ul>
+          </section>
+          <section class="group" data-status="warning" aria-labelledby="group-warning-title" hidden>
+            <h3 id="group-warning-title"><span aria-hidden="true">▲</span> Keep an eye on <span class="n" id="n-warning"></span></h3>
+            <ul class="tiles" id="tiles-warning" role="list"></ul>
+          </section>
+          <section class="group" data-status="charging" aria-labelledby="group-charging-title" hidden>
+            <h3 id="group-charging-title"><span aria-hidden="true">⚡</span> Charging <span class="n" id="n-charging"></span></h3>
+            <ul class="tiles" id="tiles-charging" role="list"></ul>
+          </section>
+          <section class="group" data-status="ok" aria-labelledby="group-ok-title" hidden>
+            <h3 id="group-ok-title"><span aria-hidden="true">●</span> Running fine <span class="n" id="n-ok"></span></h3>
+            <ul class="tiles" id="tiles-ok" role="list"></ul>
+          </section>
+        </div>
+
+        <section class="chargers" aria-labelledby="chargers-title">
+          <h3 id="chargers-title">Chargers <span class="hint" id="chargers-hint"></span></h3>
+          <table class="charger-table">
+            <thead class="sr-only">
+              <tr><th scope="col">Charger</th><th scope="col">Points free</th><th scope="col">Power</th></tr>
+            </thead>
+            <tbody id="charger-rows"></tbody>
+          </table>
         </section>
-      </div>
+      </section>
     </main>
 
     <div class="sr-only" id="announcer" aria-live="polite"></div>
