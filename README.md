@@ -219,7 +219,9 @@ for reduced motion.
 - **Outside help:** none beyond the organizers' public answers on Discord and Vapr.
 - **AI tools:** Claude Design (Anthropic) produced the layout directions the dashboard follows, and a final polish pass followed the [unslop](https://github.com/heydamir/unslop) checklist by Damir Sokolovsky (CC BY 4.0). Claude Code
   (Anthropic) helped write the pipeline, the bridge, the tests, the dashboard and this README. Vapr, the
-  Condense assistant, answered questions about building and deploying applications on Condense. I set up and
+  Condense assistant, answered questions about building and deploying applications on Condense. The demo
+  video's narration is an AI voice made with ElevenLabs; its footage is a screen recording of the live dashboard on the
+  running pipeline, plus screenshots of the Condense console. I set up and
   ran everything on Condense myself, reviewed the code, and checked the pipeline end to end on the live
   dashboard. No event credentials were shared with any AI tool.
 
