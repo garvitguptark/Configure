@@ -7,8 +7,8 @@ an overheating pack, or send a low vehicle to a charger it can still reach.
 Built for [Configure 2026](https://www.condense.io/configure-2026), the Condense × Bosch Mobility Platforms
 & Solutions hackathon.
 
-> **Work in progress.** The dashboard is done and runs on preview data. The data generator, the Condense
-> pipeline and the live feed are built during the hackathon's 48-hour build window (28–29 November 2026).
+**Live dashboard:** <https://bg-feed-111804601174.asia-south1.run.app/> (fed by the pipeline running on
+Condense; about half a second from a vehicle reading to the screen).
 
 ## Who it is for
 
@@ -21,22 +21,74 @@ vehicle's readings as they arrive.
 
 ```mermaid
 flowchart LR
-  G[Vehicle data generator] -->|telemetry| T1[(Kafka: raw readings)]
   subgraph Condense
-    T1 --> C[Clean and enrich]
-    C --> A[Battery anomaly check]
-    A --> R[Range and charger check]
+    G[bg-generator<br/>input connector] -->|packet-loss_raw| C[bg-clean<br/>transform]
+    C -->|packet-loss_clean| A[bg-battery-check<br/>transform]
+    A -->|packet-loss_battery| R[bg-range-check<br/>transform]
+    R -->|packet-loss_events| O[bg-dashboard-feed<br/>output connector]
   end
-  R -->|vehicle state and alerts| F[Live feed]
-  F -->|server-sent events| D[Dashboard]
+  O -->|HTTPS POST| B[Feed bridge<br/>Cloud Run]
+  B -->|server-sent events| D[Dashboard]
 ```
 
-The pipeline does all the processing; the dashboard only shows what the pipeline sends. Stage names are the
-plan and may change during the build.
+Every box inside Condense is one deployment of a custom application built in the Condense IDE from this
+repository. They share one image (`Dockerfile`); the `STAGE` environment variable picks the stage. Stages talk
+only through Kafka topics, keyed by vehicle, so each vehicle's readings stay in order.
+
+| Stage | Code | What it does |
+|---|---|---|
+| Data generator | `pipeline/generator.py` | Eight made-up delivery vans in Bengaluru, one reading per vehicle per second: position, speed, charge, pack temperature, current. A two-minute script repeats so a demo always shows the same story, and a few bad readings are mixed in on purpose. |
+| Clean and enrich | `pipeline/clean.py` | Drops readings with missing fields, unknown vehicles, impossible values (charge outside 0–100 %, pack outside −20–90 °C), duplicates and out-of-order readings. Adds the plate and an estimated range. |
+| Battery check | `pipeline/battery.py` | **Overheating:** warning at 50 °C, or from 45 °C when the pack rose 3 °C within a minute; critical at 55 °C, with the nearest charger or service bay. **Fast drain:** charge falling at 1.8× the usual rate over a minute. Alerts close only after the reading has stayed normal for a while, so they don't flicker. |
+| Range and charger check | `pipeline/range_check.py` | **Stranding:** warning under 30 km of range; critical under 25 km when the vehicle is moving away from its nearest free charger. Names that charger, its road distance, travel time and free points. Decides each vehicle's status and turns alert changes into events (see Event contract). |
+| Forward | `pipeline/kafka_io.py` (`run_forward`) | The output connector: posts the events to the feed bridge in small batches. |
+| Feed bridge | `pipeline/bridge.py` | Outside Condense, on Cloud Run: keeps the latest state, streams events to dashboards with a snapshot first, and serves the dashboard itself. |
+
+The pipeline does all the deciding; the dashboard only shows what it is sent.
+
+## Run it yourself
+
+**Tests** (no Kafka needed; they run the generator and all three checks in memory over simulated time):
+
+```bash
+python3 -m unittest discover tests
+```
+
+**On Condense.** Create a Python application from this repository and publish it three times: as an input
+connector (`bggenerator`), a transform (`bgchecks`) and an output connector (`bgfeedout`). The build needs no
+access to PyPI: the Kafka client's wheel is in `vendor/`. Then deploy:
+
+| Deployment | App | STAGE | INPUT_TOPIC | OUTPUT_TOPIC | GROUP_ID |
+|---|---|---|---|---|---|
+| bg-generator | bggenerator | `generator` | | `packet-loss_raw` | |
+| bg-clean | bgchecks | `clean` | `packet-loss_raw` | `packet-loss_clean` | `packet-loss_clean` |
+| bg-battery-check | bgchecks | `battery` | `packet-loss_clean` | `packet-loss_battery` | `packet-loss_battery` |
+| bg-range-check | bgchecks | `range` | `packet-loss_battery` | `packet-loss_events` | `packet-loss_range` |
+| bg-dashboard-feed | bgfeedout | `forward` | `packet-loss_events` | | `packet-loss_feedout` |
+
+Every deployment also needs `BOOTSTRAP_SERVERS`, `SASL_USERNAME` and `SASL_PASSWORD` (the SASL credentials
+from the Kafka portal; `SECURITY_PROTOCOL` and `SASL_MECHANISM` default to `SASL_PLAINTEXT` and
+`SCRAM-SHA-512`). The forward stage also needs `FEED_URL` (the bridge's `/ingest` address) and `FEED_KEY`.
+`LOOP_S` changes the generator's scenario length (default 120 s). No secret is in the code or the image.
+
+**The feed bridge** runs anywhere that gives it a public HTTPS address. On Cloud Run:
+
+```bash
+gcloud run deploy bg-feed --source . --region asia-south1 --allow-unauthenticated --max-instances 1 --timeout 3600 --set-env-vars STAGE=bridge,BRIDGE_KEY=choose-a-key
+```
+
+`BRIDGE_KEY` must match the forward stage's `FEED_KEY`; posts without it are refused. One instance, because
+the bridge keeps state in memory; a restart loses nothing that matters, since the pipeline resends open
+alerts every minute and every vehicle every second. With `GEMINI_API_KEY` set, the bridge adds a short
+plain-language `summary` to each new or escalated alert (off in the live demo). `/health` shows counts.
+
+**From a terminal**, to try the stages against Kafka before deploying: set the three connection variables
+and run `bash scripts/try_pipeline.sh`.
 
 ## Run the dashboard
 
-It is plain HTML, CSS and JavaScript, with no build step. Serve the `dashboard` folder over HTTP:
+The bridge serves the dashboard at `/`. To work on it alone, it is plain HTML, CSS and JavaScript with no
+build step:
 
 ```bash
 cd dashboard
@@ -44,8 +96,8 @@ python3 -m http.server 8080
 ```
 
 - <http://localhost:8080> shows **preview data**: a scripted, made-up fleet in Bengaluru, so the screen can be
-  seen before the pipeline runs. A banner says so.
-- <http://localhost:8080/?feed=https://your-feed/events> shows the **live feed** from the pipeline.
+  seen without the pipeline. A banner says so.
+- <http://localhost:8080/?feed=https://your-bridge/events> shows the **live feed** from the pipeline.
 
 ## Event contract
 
@@ -147,16 +199,22 @@ for reduced motion.
 - **Built before the build window**, which the rules allow for frontend work: the dashboard in `dashboard/`,
   including its preview script `dashboard/preview.js`. The preview is a fixed script with made-up values for
   showing the screen; it is not the pipeline's data generator.
-- **Built during the build window:** everything else (to come).
-- **Third-party code and data:** [Leaflet](https://leafletjs.com) 1.9.4 (BSD 2-Clause), in
+- **Built during the build window (28–29 November 2026):** everything in `pipeline/`, `tests/`, `scripts/`,
+  the `Dockerfile`, and the Condense applications and deployments.
+- **Data:** all vehicle data is synthetic, made by `pipeline/generator.py`. Vehicles, plates and charger
+  availability are made up; charger locations are real Bengaluru areas.
+- **Third-party code and data:** [confluent-kafka](https://github.com/confluentinc/confluent-kafka-python)
+  2.16.2 (Apache 2.0, bundling librdkafka, BSD 2-Clause), its unmodified wheel committed in `vendor/` because
+  the build environment cannot reach PyPI. [Leaflet](https://leafletjs.com) 1.9.4 (BSD 2-Clause), in
   `dashboard/vendor/leaflet`. The [Archivo](https://fonts.google.com/specimen/Archivo) typeface by Omnibus-Type
   (SIL Open Font License), loaded from Google Fonts. Map data and tiles ©
   [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, used under the
-  [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). The preview's number plates are
-  made up.
+  [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 - **AI tools:** Claude Design (Anthropic) produced the layout directions the dashboard follows. Claude Code
-  (Anthropic) helped write the dashboard code and this README. I reviewed the code and tested the dashboard
-  in a browser, including an automated accessibility check.
+  (Anthropic) helped write the pipeline, the bridge, the tests, the dashboard and this README. Vapr, the
+  Condense assistant, answered questions about building and deploying applications on Condense. I set up and
+  ran everything on Condense myself, reviewed the code, and checked the pipeline end to end on the live
+  dashboard. No event credentials were shared with any AI tool.
 
 ## License
 
