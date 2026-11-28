@@ -13,7 +13,7 @@ log = logging.getLogger('pipeline')
 
 
 def env(name, default=None):
-    value = os.environ.get(name, default)
+    value = (os.environ.get(name) or '').strip() or default   # values pasted into forms often carry a stray space
     if value in (None, ''):
         raise SystemExit(f'Missing environment variable {name}')
     return value
@@ -124,8 +124,8 @@ def run_forward():
     in the X-API-Key header. Records that arrive together go in one request."""
     source, url, key = env('INPUT_TOPIC'), env('FEED_URL'), os.environ.get('FEED_KEY', '')
     cons, stopper = consumer(), Stopper()
-    cons.subscribe([source])
-    log.info('Reading %s, posting to %s', source, url.split('?')[0])
+    cons.subscribe([source], on_assign=lambda _, parts: log.info('Got partitions %s', [p.partition for p in parts]))
+    log.info('Reading %s as %s, posting to %s', repr(source), env('GROUP_ID'), url.split('?')[0])
     seen = posted = failed = 0
     last_log = time.monotonic()
     try:
