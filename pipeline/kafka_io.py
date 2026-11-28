@@ -130,7 +130,12 @@ def run_forward():
     last_log = time.monotonic()
     try:
         while not stopper.stop:
-            batch = [m for m in cons.consume(num_messages=200, timeout=0.5) if not m.error() and m.value()]
+            batch = []
+            for m in cons.consume(num_messages=200, timeout=0.5):
+                if m.error():
+                    log.warning('Consumer error: %s', m.error())
+                elif m.value():
+                    batch.append(m)
             if batch:
                 seen += len(batch)
                 body = b'[' + b','.join(m.value() for m in batch) + b']'
