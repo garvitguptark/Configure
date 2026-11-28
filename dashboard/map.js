@@ -8,12 +8,12 @@ const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 /** Where the map starts, Bengaluru, until the first readings arrive. */
 const START = { center: [12.9716, 77.5946], zoom: 12 };
-const GLYPH = { ok: '●', warning: '▲', critical: '◆', charging: '⚡' };
+const GLYPH = { ok: '●', warning: '▲', critical: '◆', charging: '⚡︎' };
 const SPOKEN = { ok: 'running fine', warning: 'keep an eye on it', critical: 'needs action now', charging: 'charging' };
 const VEHICLE_HTML =
   '<span class="pin-body"><span class="pin-glyph" aria-hidden="true"></span><span class="pin-text"></span><span class="pin-charge"></span><span class="pin-age"></span></span>';
 const CHARGER_HTML =
-  '<span class="pin-body"><span class="pin-name"></span><span><span aria-hidden="true">⚡</span> <b class="pin-free"></b> <span class="pin-kw"></span></span></span>';
+  '<span class="pin-body"><span class="pin-name"></span><span><span aria-hidden="true">⚡︎</span> <b class="pin-free"></b> <span class="pin-kw"></span></span></span>';
 /** Room kept clear at the top of the map for the key that floats over it. */
 const KEY_ROOM = 90;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');

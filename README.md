@@ -41,8 +41,8 @@ The pipeline does all the deciding; the dashboard only shows what it is sent.
 
 ## For judges
 
-- **The pipeline** runs in the Condense workspace **Packet Loss**, under Pipelines: five deployments, all
-  running (table below). Each deployment's logs show its counts every 30 seconds, for example
+- **The pipeline** runs in the Condense workspace **Packet Loss**, under
+  [Pipelines](https://app.condense.io/pipelines): five deployments, all running (table below). Each deployment's logs show its counts every 30 seconds, for example
   `In 326, out 331, open alerts 1` on the range check.
 - **The topics** (`packet-loss_raw`, `_clean`, `_battery`, `_events`) can be read with Batch fetch in the
   Kafka portal; `packet-loss_events` holds what the screen receives.
@@ -217,7 +217,7 @@ for reduced motion.
   [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, used under the
   [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 - **Outside help:** none beyond the organizers' public answers on Discord and Vapr.
-- **AI tools:** Claude Design (Anthropic) produced the layout directions the dashboard follows. Claude Code
+- **AI tools:** Claude Design (Anthropic) produced the layout directions the dashboard follows, and a final polish pass followed the [unslop](https://github.com/heydamir/unslop) checklist by Damir Sokolovsky (CC BY 4.0). Claude Code
   (Anthropic) helped write the pipeline, the bridge, the tests, the dashboard and this README. Vapr, the
   Condense assistant, answered questions about building and deploying applications on Condense. I set up and
   ran everything on Condense myself, reviewed the code, and checked the pipeline end to end on the live

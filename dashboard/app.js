@@ -18,7 +18,7 @@ const TITLE = document.title;
 const STATUS = {
   critical: { label: 'Needs action now', glyph: '◆' },
   warning: { label: 'Keep an eye on', glyph: '▲' },
-  charging: { label: 'Charging', glyph: '⚡' },
+  charging: { label: 'Charging', glyph: '⚡︎' },
   ok: { label: 'Running fine', glyph: '●' },
 };
 const SEVERITY = {
