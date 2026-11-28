@@ -19,17 +19,9 @@ vehicle's readings as they arrive.
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph Condense
-    G[bg-generator<br/>input connector] -->|packet-loss_raw| C[bg-clean<br/>transform]
-    C -->|packet-loss_clean| A[bg-battery-check<br/>transform]
-    A -->|packet-loss_battery| R[bg-range-check<br/>transform]
-    R -->|packet-loss_events| O[bg-dashboard-feed<br/>output connector]
-  end
-  O -->|HTTPS POST| B[Feed bridge<br/>Cloud Run]
-  B -->|server-sent events| D[Dashboard]
-```
+![Battery Guardian architecture: five Condense deployments joined by Kafka topics, then a feed bridge on Cloud Run and the dashboard](docs/architecture.png)
+
+The diagram's source is `docs/architecture.html`.
 
 Every box inside Condense is one deployment of a custom application built in the Condense IDE from this
 repository. They share one image (`Dockerfile`); the `STAGE` environment variable picks the stage. Stages talk

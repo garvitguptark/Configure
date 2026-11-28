@@ -1,0 +1,125 @@
+<!doctype html>
+<!-- Source of architecture.png: open in a browser and screenshot the page at 1800 px wide. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battery Guardian architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1800px; padding: 48px 56px 40px; background: #fff; color: #18181b;
+         font: 15px/1.45 Inter, system-ui, sans-serif; }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  .lede { color: #52525b; font-size: 17px; margin: 6px 0 78px; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, 216px 1fr) 216px; align-items: stretch; }
+  .condense { grid-column: 1 / -1; grid-row: 1; border: 2px solid #c7cdd6; border-radius: 18px;
+              background: #f5f7fa; margin: -44px -24px -24px; }
+  .region { grid-row: 1; grid-column: 1 / 6; align-self: start; margin: -34px 0 0; font-weight: 700;
+            font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: #3f3f46; }
+  .region span { font-weight: 500; text-transform: none; letter-spacing: 0; color: #71717a; margin-left: 10px; }
+
+  .box { grid-row: 1; background: #fff; border: 1.5px solid #d4d4d8; border-radius: 12px; padding: 16px 16px 18px;
+         box-shadow: 0 1px 2px rgba(0,0,0,.04); position: relative; z-index: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600;
+          letter-spacing: 0.05em; text-transform: uppercase; color: #52525b; }
+  .chip::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .name { font-size: 19px; font-weight: 700; margin: 8px 0 8px; letter-spacing: -0.01em; }
+  .box p { color: #3f3f46; font-size: 14.5px; }
+  .box p + p { margin-top: 6px; }
+  .input { --c: #f97316; } .transform { --c: #0ea5e9; } .output { --c: #e11d48; }
+  .service { --c: #4f46e5; } .screen { --c: #16a34a; }
+  .where { position: absolute; top: 14px; right: 14px; font-size: 11.5px; color: #71717a; }
+
+  .link { grid-row: 1; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
+          padding: 84px 8px 0; position: relative; z-index: 1; }
+  .arrow { height: 2px; background: #3f3f46; position: relative; margin: 0 6px; }
+  .arrow::after { content: ''; position: absolute; right: -2px; top: -5px; border: 6px solid transparent;
+                  border-left: 10px solid #3f3f46; border-right: 0; }
+  .topic { text-align: center; font-size: 12.5px; margin-top: 9px; color: #27272a; white-space: nowrap; }
+  .topic small { display: block; font-family: Inter, sans-serif; color: #71717a; font-size: 12px; white-space: normal; margin-top: 2px; }
+
+  .row2 { grid-row: 3; }
+  .down { grid-row: 2; grid-column: 9; height: 92px; display: flex; justify-content: center; position: relative; }
+  .down .line { width: 2px; background: #3f3f46; height: 100%; position: relative; }
+  .down .line::after { content: ''; position: absolute; bottom: -2px; left: -5px; border: 6px solid transparent;
+                       border-top: 10px solid #3f3f46; border-bottom: 0; }
+  .down .topic { position: absolute; right: calc(50% + 14px); top: 30px; margin: 0; text-align: left; white-space: nowrap; }
+  .left .arrow::after { right: auto; left: -2px; border-left: 6px solid transparent; border-right: 10px solid #3f3f46; }
+
+  .notes { grid-row: 3; grid-column: 1 / 6; align-self: center; display: grid; gap: 10px; padding-right: 40px; }
+  .notes div { display: flex; gap: 12px; color: #3f3f46; font-size: 15px; }
+  .notes b { color: #18181b; }
+  .notes .k { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #f4f4f5; display: grid;
+              place-items: center; font-weight: 700; font-size: 13px; color: #3f3f46; }
+</style>
+</head>
+<body>
+  <h1>Battery Guardian: architecture</h1>
+  <p class="lede">Every vehicle reading is cleaned and checked on Condense, and reaches the operator’s screen about half a second later.</p>
+
+  <div class="grid">
+    <div class="condense"></div>
+    <div class="region">Condense <span>workspace “Packet Loss” · stages talk only through Kafka topics</span></div>
+
+    <div class="box input" style="grid-column:1">
+      <span class="chip">Input connector</span>
+      <div class="name">bg-generator</div>
+      <p>Eight simulated delivery vans in Bengaluru, one reading each per second.</p>
+      <p>A two-minute scenario repeats, with bad readings mixed in on purpose.</p>
+    </div>
+    <div class="link" style="grid-column:2"><div class="arrow"></div><div class="topic mono">packet-loss_raw<small>position, speed, charge, pack °C</small></div></div>
+
+    <div class="box transform" style="grid-column:3">
+      <span class="chip">Transform</span>
+      <div class="name">bg-clean</div>
+      <p>Drops missing, impossible, duplicate and out-of-order readings.</p>
+      <p>Adds plate and estimated range.</p>
+    </div>
+    <div class="link" style="grid-column:4"><div class="arrow"></div><div class="topic mono">packet-loss_clean<small>trusted readings</small></div></div>
+
+    <div class="box transform" style="grid-column:5">
+      <span class="chip">Transform</span>
+      <div class="name">bg-battery-check</div>
+      <p><b>Overheating:</b> warns from 45–50&nbsp;°C, critical at 55&nbsp;°C, names a bay.</p>
+      <p><b>Fast drain:</b> charge falling 1.8× faster than usual.</p>
+    </div>
+    <div class="link" style="grid-column:6"><div class="arrow"></div><div class="topic mono">packet-loss_battery<small>readings + battery alerts</small></div></div>
+
+    <div class="box transform" style="grid-column:7">
+      <span class="chip">Transform</span>
+      <div class="name">bg-range-check</div>
+      <p><b>Stranding:</b> low range and heading away from chargers.</p>
+      <p>Picks the nearest free charger; sets each vehicle’s status.</p>
+    </div>
+    <div class="link" style="grid-column:8"><div class="arrow"></div><div class="topic mono">packet-loss_events<small>vehicle · alert · resolved</small></div></div>
+
+    <div class="box output" style="grid-column:9">
+      <span class="chip">Output connector</span>
+      <div class="name">bg-dashboard-feed</div>
+      <p>Posts the events over HTTPS in small batches, with a key.</p>
+    </div>
+
+    <div class="down"><div class="line"></div><div class="topic mono">HTTPS POST /ingest</div></div>
+
+    <div class="notes">
+      <div><span class="k">1</span><span><b>One image, five roles.</b> Each Condense app is built from this repository; the <span class="mono">STAGE</span> variable picks the stage.</span></div>
+      <div><span class="k">2</span><span><b>Ordered per vehicle.</b> Every message is keyed by vehicle ID, so each van’s readings stay in sequence across partitions.</span></div>
+      <div><span class="k">3</span><span><b>Alerts that don’t flicker.</b> Stable IDs, severity only rises, and an alert closes only after readings stay normal for a while.</span></div>
+      <div><span class="k">4</span><span><b>No secrets in code.</b> Kafka SASL/SCRAM credentials and the feed key are set per deployment.</span></div>
+    </div>
+
+    <div class="box screen row2" style="grid-column:7">
+      <span class="chip">Screen</span><span class="where">browser</span>
+      <div class="name">Dashboard</div>
+      <p>Triage desk: what to do now, the map with the route to a charger, and the fleet.</p>
+    </div>
+    <div class="link left row2" style="grid-column:8"><div class="arrow"></div><div class="topic mono">/events<small>server-sent events, snapshot first</small></div></div>
+    <div class="box service row2" style="grid-column:9">
+      <span class="chip">Service</span><span class="where">Cloud Run</span>
+      <div class="name">Feed bridge</div>
+      <p>Keeps the latest state of every vehicle and alert; streams to screens and serves the dashboard.</p>
+    </div>
+  </div>
+</body>
+</html>
