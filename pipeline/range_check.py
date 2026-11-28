@@ -3,7 +3,8 @@
 It adds its own alert (low charge, heading away from the chargers) to the battery alerts that arrive with each
 reading, then compares the result with what it last published for that vehicle. Out go events in the
 dashboard's contract (README, "Event contract"): `vehicle` for every reading, `alert` when an alert opens or
-escalates (with the numbers at that moment), `resolved` when one closes.
+escalates (with the numbers at that moment) and again every minute while it is open, so a screen or bridge
+that connects later still learns about it; `resolved` when one closes.
 """
 from collections import deque
 
@@ -12,6 +13,7 @@ from .fleet import chargers_by_road_km, minutes_at_city_speed
 
 LOW_KM, CRITICAL_KM, CLEAR_KM = 30, 25, 33
 HEADING_WINDOW_MS = 30_000
+RESEND_MS = 60_000  # repeat open alerts this often; the dashboard treats a repeat as no change
 AWAY_KM = 0.2   # further from the nearest free charger by at least this much over the window = heading away
 ALERT_FIELDS = ('id', 'vehicleId', 'ts', 'kind', 'severity', 'title', 'detail', 'action', 'chargerId')
 
@@ -21,6 +23,7 @@ class RangeCheck:
         self.track = {}       # vehicle -> deque of (ts, road km to its nearest free charger)
         self.book = AlertBook()
         self.published = {}   # vehicle -> {alert id: severity}
+        self.sent_at = {}     # alert id -> ts it was last sent
 
     def process(self, reading):
         vid, ts = reading['id'], reading['ts']
@@ -37,10 +40,12 @@ class RangeCheck:
         before = self.published.get(vid, {})
         now = {a['id']: a['severity'] for a in alerts}
         for a in alerts:
-            if before.get(a['id']) != now[a['id']]:
+            if before.get(a['id']) != now[a['id']] or ts - self.sent_at.get(a['id'], ts) >= RESEND_MS:
+                self.sent_at[a['id']] = ts
                 events.append({'type': 'alert', **{k: a[k] for k in ALERT_FIELDS if k in a}})
         for gone in before.keys() - now.keys():
             events.append({'type': 'resolved', 'id': gone, 'ts': ts})
+            self.sent_at.pop(gone, None)
         self.published[vid] = now
         return events
 

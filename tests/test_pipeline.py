@@ -52,6 +52,10 @@ class PipelineTest(unittest.TestCase):
         self.assertTrue(all(e['chargerId'] for _, e in stranding))
         self.assertIn('Send it to', next(e for _, e in stranding if e['severity'] == 'critical')['action'])
 
+    def test_open_alerts_are_repeated_every_minute(self):
+        seconds = [s for s, e in self.alerts('EV-06', 'stranding') if e['severity'] == 'critical']
+        self.assertTrue(any(b - a == 60 for a, b in zip(seconds, seconds[1:])), seconds)
+
     def test_fast_drain_is_flagged(self):
         drain = self.alerts('EV-02', 'drain')
         self.assertTrue(drain)
