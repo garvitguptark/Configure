@@ -1,4 +1,4 @@
-"""Runs one pipeline stage, chosen by the STAGE environment variable: generator, clean, battery, range or bridge."""
+"""Runs one pipeline stage, chosen by the STAGE environment variable: generator, clean, battery, range, forward or bridge."""
 import logging
 import os
 
@@ -24,11 +24,13 @@ def main():
         from .range_check import RangeCheck
         check = RangeCheck()
         kafka_io.run_transform(check.process, stats=lambda: f'open alerts {len(check.book.open)}')
+    elif stage == 'forward':
+        kafka_io.run_forward()
     elif stage == 'bridge':
         from . import bridge
         bridge.run()
     else:
-        raise SystemExit('Set STAGE to generator, clean, battery, range or bridge')
+        raise SystemExit('Set STAGE to generator, clean, battery, range, forward or bridge')
 
 
 if __name__ == '__main__':

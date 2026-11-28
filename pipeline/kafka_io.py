@@ -5,6 +5,7 @@ import logging
 import os
 import signal
 import time
+import urllib.request
 
 from confluent_kafka import Consumer, KafkaException, Producer
 
@@ -76,12 +77,17 @@ def run_source(make_records, interval_s=1.0):
     prod.flush(10)
 
 
+def consumer():
+    return Consumer({**connection(), 'group.id': env('GROUP_ID'), 'auto.offset.reset': 'latest',
+                     'enable.auto.commit': True})
+
+
 def run_transform(handle, stats=None):
     """Reads INPUT_TOPIC, passes each JSON record to `handle`, and sends whatever it returns (None, one record
     or a list) to OUTPUT_TOPIC. `stats()` is logged every 30 s."""
     source, topic = env('INPUT_TOPIC'), env('OUTPUT_TOPIC')
     group = env('GROUP_ID')
-    cons = Consumer({**connection(), 'group.id': group, 'auto.offset.reset': 'latest', 'enable.auto.commit': True})
+    cons = consumer()
     prod, stopper = producer(), Stopper()
     cons.subscribe([source])
     log.info('Reading %s as %s, writing %s', source, group, topic)
@@ -110,4 +116,34 @@ def run_transform(handle, stats=None):
         raise
     finally:
         prod.flush(10)
+        cons.close()
+
+
+def run_forward():
+    """The output connector: reads INPUT_TOPIC and POSTs the records as a JSON list to FEED_URL, with FEED_KEY
+    in the X-API-Key header. Records that arrive together go in one request."""
+    source, url, key = env('INPUT_TOPIC'), env('FEED_URL'), os.environ.get('FEED_KEY', '')
+    cons, stopper = consumer(), Stopper()
+    cons.subscribe([source])
+    log.info('Reading %s, posting to %s', source, url.split('?')[0])
+    seen = posted = failed = 0
+    last_log = time.monotonic()
+    try:
+        while not stopper.stop:
+            batch = [m for m in cons.consume(num_messages=200, timeout=0.5) if not m.error() and m.value()]
+            if batch:
+                seen += len(batch)
+                body = b'[' + b','.join(m.value() for m in batch) + b']'
+                req = urllib.request.Request(url, data=body, headers={'Content-Type': 'application/json',
+                                                                      'X-API-Key': key})
+                try:
+                    urllib.request.urlopen(req, timeout=10).close()
+                    posted += len(batch)
+                except OSError as err:   # the screen missing a batch must not stop the pipeline
+                    failed += len(batch)
+                    log.warning('POST failed: %s', err)
+            if time.monotonic() - last_log >= 30:
+                log.info('In %d, posted %d, failed %d', seen, posted, failed)
+                last_log = time.monotonic()
+    finally:
         cons.close()
