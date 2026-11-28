@@ -5,6 +5,7 @@ WORKDIR /app
 COPY vendor ./vendor
 RUN pip install --no-cache-dir --no-index --find-links vendor confluent-kafka==2.16.2 && rm -rf vendor
 COPY pipeline ./pipeline
+COPY dashboard ./dashboard
 ENV PYTHONUNBUFFERED=1
 RUN useradd --create-home app
 USER app
