@@ -1,6 +1,6 @@
 """The feed bridge: the pipeline's last hop to the screen.
 
-Condense's HTTP Output connector POSTs each event from the events topic here. The bridge keeps the latest
+The pipeline's output connector (the forward stage) POSTs batches of events from the events topic here. The bridge keeps the latest
 state (every vehicle, every open alert) and streams events to dashboards as server-sent events, starting
 each connection with a `snapshot`. It also serves the dashboard itself, so one address does both:
 open https://<bridge>/ and the screen connects to /events on its own.

@@ -8,7 +8,8 @@ Built for [Configure 2026](https://www.condense.io/configure-2026), the Condense
 & Solutions hackathon.
 
 **Live dashboard:** <https://bg-feed-111804601174.asia-south1.run.app/> (fed by the pipeline running on
-Condense; about half a second from a vehicle reading to the screen).
+Condense; about half a second from a vehicle reading to the screen). The write-up is in
+[docs/WRITEUP.md](docs/WRITEUP.md).
 
 ## Who it is for
 
@@ -37,6 +38,19 @@ only through Kafka topics, keyed by vehicle, so each vehicle's readings stay in 
 | Feed bridge | `pipeline/bridge.py` | Outside Condense, on Cloud Run: keeps the latest state, streams events to dashboards with a snapshot first, and serves the dashboard itself. |
 
 The pipeline does all the deciding; the dashboard only shows what it is sent.
+
+## For judges
+
+- **The pipeline** runs in the Condense workspace **Packet Loss**, under Pipelines: five deployments, all
+  running (table below). Each deployment's logs show its counts every 30 seconds, for example
+  `In 326, out 331, open alerts 1` on the range check.
+- **The topics** (`packet-loss_raw`, `_clean`, `_battery`, `_events`) can be read with Batch fetch in the
+  Kafka portal; `packet-loss_events` holds what the screen receives.
+- **The screen:** open the live dashboard. Within two minutes the scenario shows a pack overheating and
+  cooling down, a low van heading away from chargers, a van draining fast, and a van that stops reporting.
+- **`/health`** on the bridge shows how many events have arrived from Condense.
+- **What is simulated:** the vehicles and their readings, from `pipeline/generator.py`. Everything after that
+  is the real pipeline.
 
 ## Run it yourself
 
@@ -202,6 +216,7 @@ for reduced motion.
   (SIL Open Font License), loaded from Google Fonts. Map data and tiles ©
   [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, used under the
   [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+- **Outside help:** none beyond the organizers' public answers on Discord and Vapr.
 - **AI tools:** Claude Design (Anthropic) produced the layout directions the dashboard follows. Claude Code
   (Anthropic) helped write the pipeline, the bridge, the tests, the dashboard and this README. Vapr, the
   Condense assistant, answered questions about building and deploying applications on Condense. I set up and
