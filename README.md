@@ -11,6 +11,8 @@ Built for [Configure 2026](https://www.condense.io/configure-2026), the Condense
 Condense; about half a second from a vehicle reading to the screen). The write-up is in
 [docs/WRITEUP.md](docs/WRITEUP.md).
 
+**Demo video (2:39):** <https://youtu.be/3L0NkLXvNjs>
+
 ## Who it is for
 
 The operator of an electric delivery fleet: e-vans, e-scooters and e-three-wheelers doing city rounds. Two
